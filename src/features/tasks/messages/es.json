@@ -1,0 +1,9 @@
+{
+  "title": "Tareas",
+  "description": "Aquí puedes agregar, editar y eliminar tus tareas. Arrastre y suelte las tareas para reordenar y cambiar de estado.",
+  "addTask": "Agregar tarea",
+  "pendingTitle": "Pendientes",
+  "completedTitle": "Completadas",
+  "emptyPending": "No hay tareas pendientes.",
+  "emptyCompleted": "No hay tareas completadas."
+}
