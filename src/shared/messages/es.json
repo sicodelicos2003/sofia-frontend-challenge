@@ -1,3 +1,7 @@
 {
-  "appName": "Sofia Forontend Challenge"
+  "appName": "Sofia Forontend Challenge",
+  "confirmTitle": "Confirmar",
+  "confirmBody": "¿Estás seguro de querer continuar?",
+  "confirm": "Confirmar",
+  "cancel": "Cancelar"
 }

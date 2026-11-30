@@ -1,7 +1,7 @@
-import { TASKS_NAMESPACE } from "@/features/tasks/config";
+import { tasksKeys } from "@/features/tasks/keys";
 
 export const tasksMessages = {
-  namespace: TASKS_NAMESPACE,
+  namespace: tasksKeys.namespace,
   load: (locale: string) => {
     try {
       return import(`@/features/tasks/messages/${locale}.json`);

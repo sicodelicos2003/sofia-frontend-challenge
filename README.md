@@ -59,6 +59,50 @@ To run Next.js without that override: `npm run dev`.
 
 That configuration (`.vscode/launch.json`) loads nvm, runs `nvm use` from `.nvmrc`, and starts `npm run dev:local` in the integrated terminal.
 
+## Project structure
+
+```
+sofia-frontend-challenge/
+├── src/
+│   ├── app/                 # Next.js App Router
+│   ├── features/            # Vertical features
+│   ├── shared/              # Cross-feature code
+│   ├── intl/                # i18n wiring
+│   └── proxy.ts             # next-intl middleware entry
+├── scripts/                 # Repo tooling (e.g. i18n parity)
+├── .vscode/                 # Editor launch & format settings
+└── …                        # Root config (eslint, vitest, next, etc.)
+```
+
+### `src/` layout
+
+- **`src/app`** — Routes, layouts, global styles, and app-wide providers (for example `app/[locale]/layout.tsx`, `app/[locale]/tasks/page.tsx`, `providers.tsx`, `globals.css`). Pages stay thin: they render screens from feature barrels.
+- **`src/features/<name>`** — One product area end-to-end (UI, data, copy). Today: `tasks/`.
+- **`src/shared`** — Code reused across features: API client, theme, env helpers, React Query client, generic UI, shared copy. Import via the `@/shared` barrel.
+- **`src/intl`** — Locale routing, `next-intl` request config, navigation helpers, and global message types.
+- **`src/proxy.ts`** — Edge middleware entry for locale-aware routing (wraps `next-intl` middleware).
+- **`scripts/`** — Node scripts used in CI or locally (for example `check-i18n-parity.mjs`).
+
+### Example: `src/features/tasks/`
+
+```
+src/features/tasks/
+├── components/    # UI pieces (task-form, task-list/…)
+├── screens/       # Route-level screens (tasks-screen)
+├── hooks/         # Feature hooks (data fetching, mutations, UI state, etc.)
+├── models/        # Types, forms, pure logic (operations/ for helpers)
+├── messages/      # Feature copy (es.json + loader)
+├── keys.ts        # Feature id, namespace, API path, React Query keys
+└── index.ts       # Public barrel for the feature
+```
+
+New features can follow the same shape: `components`, `hooks`, `screens`, `models`, `messages`, `keys.ts`, and `index.ts`.
+
+### Conventions
+
+- **Barrel imports** — Outside `shared/` and `features/tasks/`, import from `@/shared` and `@/features/tasks` only (enforced in `eslint.config.mjs`).
+- **Thin routes** — `src/app/[locale]/tasks/page.tsx` only mounts `TasksScreen` from `@/features/tasks`.
+
 ## Tests
 
 The project uses [Vitest](https://vitest.dev/) with Testing Library and jsdom.
@@ -76,6 +120,12 @@ To run one file:
 ```bash
 npx vitest run src/path/to/file.test.ts
 ```
+
+### Conventions
+
+- **Location** — Tests sit in `__tests__` next to the code under test, not beside production files. Each feature subfolder (`hooks`, `components`, `screens`, `models`, etc.) has its own `__tests__`. The same applies to `src/shared/<subfolder>/__tests__`. For `src/intl`, use `src/intl/__tests__/`.
+- **File names** — Match the module: `use-tasks.test.tsx` for `use-tasks.ts`.
+- **Case names** — English `it` strings in the form: `when <condition>, should <outcome>` (one scenario per test).
 
 ## Learn More
 

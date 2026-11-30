@@ -20,3 +20,105 @@
   width: 100%;
   text-align: center;
 }
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cancel bottom spacing on last row; each item keeps padding for DnD placeholders */
+.list:has(.taskListItemOuter) {
+  margin-bottom: -0.75rem;
+}
+
+.taskListItemOuter {
+  padding-bottom: 0.75rem;
+  box-sizing: border-box;
+}
+
+.taskListItem {
+  padding: 0.875rem 1rem;
+  border: 1px solid var(--mantine-color-gray-3);
+  border-radius: 0.75rem;
+  background: var(--mantine-color-body);
+
+  .title {
+    font-weight: 600;
+  }
+
+  .subtitle {
+    font-size: 0.875rem;
+    color: var(--mantine-color-dimmed);
+  }
+}
+
+.taskListItem[data-dragging] {
+  box-shadow: var(--mantine-shadow-sm);
+}
+
+.taskListItem:not([data-drag-disabled]):active:not(
+    :has(.actions button:active)
+  ) {
+  background: var(--mantine-color-gray-2);
+}
+
+.taskListItemGrid {
+  container-type: inline-size;
+  container-name: task-item;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  grid-template-areas: "body actions";
+  align-items: start;
+  gap: 0.5rem 1rem;
+}
+
+@container task-item (max-width: 18rem) {
+  .taskListItemGrid {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "body"
+      "actions";
+  }
+
+  .actions {
+    width: 100%;
+    justify-self: stretch;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 48em) {
+  .taskListItemGrid {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      "body"
+      "actions";
+  }
+
+  .actions {
+    width: 100%;
+    justify-self: stretch;
+    justify-content: flex-end;
+  }
+}
+
+.body {
+  grid-area: body;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.actions {
+  grid-area: actions;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  gap: 0.25rem;
+  align-items: center;
+  align-self: start;
+}

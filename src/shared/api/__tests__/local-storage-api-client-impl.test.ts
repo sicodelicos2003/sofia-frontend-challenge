@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { LocalStorageApiClientImpl } from "../local-storage-api-client-impl";
+import { TaskStatus } from "@/features/tasks/models/task";
 
 const collection = "/tasks";
 
@@ -38,14 +39,14 @@ describe("LocalStorageApiClientImpl", () => {
     const first = await api.post(collection, {
       id: 99,
       title: "Write tests",
-      status: "pending",
+      status: TaskStatus.Pending,
     });
     const second = await api.post(collection, { title: "Ship" });
 
     expect(first).toEqual({
       id: 1,
       title: "Write tests",
-      status: "pending",
+      status: TaskStatus.Pending,
     });
     expect(second).toMatchObject({ id: 2, title: "Ship" });
     await expect(api.get(collection)).resolves.toEqual([first, second]);
@@ -61,9 +62,13 @@ describe("LocalStorageApiClientImpl", () => {
 
     const updated = await api.put(`${collection}/1`, {
       title: "Ship",
-      status: "completed",
+      status: TaskStatus.Completed,
     });
-    expect(updated).toEqual({ id: 1, title: "Ship", status: "completed" });
+    expect(updated).toEqual({
+      id: 1,
+      title: "Ship",
+      status: TaskStatus.Completed,
+    });
     await expect(api.get(`${collection}/1`)).resolves.toEqual(updated);
 
     await api.delete(`${collection}/1`);

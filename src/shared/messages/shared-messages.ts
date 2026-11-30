@@ -1,7 +1,7 @@
-import { SHARED_NAMESPACE } from "@/shared/config";
+import { sharedKeys } from "@/shared/keys";
 
 export const sharedMessages = {
-  namespace: SHARED_NAMESPACE,
+  namespace: sharedKeys.namespace,
   load: (locale: string) => {
     try {
       return import(`@/shared/messages/${locale}.json`);
