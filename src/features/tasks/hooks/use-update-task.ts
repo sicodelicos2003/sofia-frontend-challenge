@@ -13,13 +13,13 @@ export function useUpdateTask() {
     mutationFn: async (task: Task) =>
       await api.put<Task>(`${tasksKeys.apiPath}/${task.id}`, task),
     onMutate: async (task) => {
-      await queryClient.cancelQueries({ queryKey: tasksKeys.queryKeys.list });
       const previous = queryClient.getQueryData<Task[]>(
         tasksKeys.queryKeys.list,
       );
       queryClient.setQueryData<Task[]>(tasksKeys.queryKeys.list, (current) =>
         current?.map((item) => (item.id === task.id ? task : item)),
       );
+      await queryClient.cancelQueries({ queryKey: tasksKeys.queryKeys.list });
       return { previous };
     },
     onError: (_error, _task, context) => {

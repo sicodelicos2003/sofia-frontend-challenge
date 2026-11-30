@@ -8,6 +8,7 @@ import {
   normalizeTaskOrders,
   orderAtEnd,
   orderAtIndex,
+  patchTask,
   tasksByStatus,
 } from "../task-order";
 
@@ -37,6 +38,23 @@ describe("tasksByStatus", () => {
     expect(tasksByStatus(tasks, TaskStatus.Completed)).toEqual([
       task({ id: 2, status: TaskStatus.Completed, order: 0 }),
     ]);
+  });
+});
+
+describe("patchTask", () => {
+  it("when the task exists, should replace it and leave the others unchanged", () => {
+    const current = [
+      task({ id: 1, title: "A", order: 0 }),
+      task({ id: 2, title: "B", order: 1 }),
+    ];
+    const next = task({
+      id: 1,
+      title: "A",
+      status: TaskStatus.Completed,
+      order: 3,
+    });
+
+    expect(patchTask(current, next)).toEqual([next, current[1]]);
   });
 });
 

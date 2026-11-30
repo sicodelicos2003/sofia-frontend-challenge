@@ -6,6 +6,10 @@ export function tasksByStatus(tasks: Task[], status: TaskStatus): Task[] {
     .sort((a, b) => a.order - b.order);
 }
 
+export function patchTask(tasks: Task[], task: Task): Task[] {
+  return tasks.map((item) => (item.id === task.id ? task : item));
+}
+
 export function orderAtEnd(column: Task[]): number {
   if (column.length === 0) return 0;
   return Math.max(...column.map((task) => task.order)) + 1;
