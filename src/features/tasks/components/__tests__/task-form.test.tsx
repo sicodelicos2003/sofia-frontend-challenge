@@ -41,7 +41,7 @@ function submitForm() {
   fireEvent.click(screen.getByRole("button", { name: "Save" }));
 }
 
-// TODO: Add tests for other components
+// TODO(romagnoli.nicolas): Add tests for other components
 describe("TaskForm", () => {
   it("when the title is empty on submit, should show title_required and not call onSubmit", async () => {
     const { onSubmit } = renderTaskForm({ onSubmit: vi.fn() });

@@ -13,8 +13,8 @@ export const instant = false;
 
 export const metadata: Metadata = {
   title: {
-    default: "Sofia",
-    template: "%s · Sofia",
+    default: "Sofia Frontend Challenge",
+    template: "%s · Sofia Frontend Challenge",
   },
 };
 
