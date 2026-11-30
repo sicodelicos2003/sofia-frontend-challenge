@@ -1,7 +1,7 @@
 .section {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1rem;
 }
 
 .empty {
@@ -27,6 +27,9 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  border-radius: 0.75rem;
+  background-color: transparent;
+  transition: background-color 0.16s ease;
 }
 
 /* Cancel bottom spacing on last row; each item keeps padding for DnD placeholders */
@@ -44,6 +47,9 @@
   border: 1px solid var(--mantine-color-gray-3);
   border-radius: 0.75rem;
   background: var(--mantine-color-body);
+  transition:
+    box-shadow 0.16s ease,
+    background-color 0.16s ease;
 
   .title {
     font-weight: 600;
@@ -57,6 +63,7 @@
 
 .taskListItem[data-dragging] {
   box-shadow: var(--mantine-shadow-sm);
+  transition: none;
 }
 
 .taskListItem:not([data-drag-disabled]):active:not(

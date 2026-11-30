@@ -38,6 +38,7 @@ export function TaskList({
           <ul
             ref={provided.innerRef}
             className={styles.list}
+            data-dragging-over={snapshot.isDraggingOver || undefined}
             {...provided.droppableProps}
           >
             {loading ? (

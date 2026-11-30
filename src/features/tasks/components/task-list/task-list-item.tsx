@@ -1,6 +1,10 @@
 "use client";
 
-import { Draggable } from "@hello-pangea/dnd";
+import {
+  Draggable,
+  type DraggableStateSnapshot,
+  type DraggableStyle,
+} from "@hello-pangea/dnd";
 import { Text } from "@mantine/core";
 import { useLocale } from "next-intl";
 import { formatDeadline } from "@/features/tasks/models/operations/task-deadline";
@@ -9,6 +13,38 @@ import styles from "./task-list.module.css";
 
 import { useState } from "react";
 import { TaskListItemActions } from "./task-list-item-actions";
+
+const DROP_ANIMATION = {
+  durationFactor: 0.45,
+  maxDuration: 0.18,
+  easing: "cubic-bezier(0.2, 0, 0, 1)",
+} as const;
+
+function dropItemStyle(
+  style: DraggableStyle | undefined,
+  snapshot: DraggableStateSnapshot,
+): DraggableStyle | undefined {
+  if (
+    !style ||
+    !("position" in style) ||
+    !snapshot.isDropAnimating ||
+    !snapshot.dropAnimation
+  ) {
+    return style;
+  }
+
+  const { moveTo, duration } = snapshot.dropAnimation;
+  const dropDuration = Math.min(
+    duration * DROP_ANIMATION.durationFactor,
+    DROP_ANIMATION.maxDuration,
+  );
+
+  return {
+    ...style,
+    transform: `translate(${moveTo.x}px, ${moveTo.y}px)`,
+    transition: `transform ${dropDuration}s ${DROP_ANIMATION.easing}`,
+  };
+}
 
 export function TaskListItem({
   task,
@@ -39,7 +75,7 @@ export function TaskListItem({
           ref={provided.innerRef}
           {...provided.draggableProps}
           className={styles.taskListItemOuter}
-          style={provided.draggableProps.style}
+          style={dropItemStyle(provided.draggableProps.style, snapshot)}
         >
           <div
             className={styles.taskListItem}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { flushSync } from "react-dom";
 import { Button, Group, Modal, Text, Title } from "@mantine/core";
 import { DragDropContext, type DropResult } from "@hello-pangea/dnd";
 import { useTranslations } from "next-intl";
@@ -71,7 +72,9 @@ export function TasksScreen() {
       (item) => item.id !== task.id,
     );
     const order = orderAtIndex(column, destination.index);
-    updateTask.mutate({ ...task, status, order });
+    flushSync(() => {
+      updateTask.mutate({ ...task, status, order });
+    });
   }
 
   function handleDelete(task: Task) {
