@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { flushSync } from "react-dom";
-import { Button, Group, Modal, Text, Title } from "@mantine/core";
+import { Button, Text, Title } from "@mantine/core";
 import { DragDropContext, type DropResult } from "@hello-pangea/dnd";
 import { useTranslations } from "next-intl";
-import { TASK_FORM_ID, TaskForm } from "@/features/tasks/components/task-form";
+import { TaskCardForm } from "@/features/tasks/components/task-list/task-card-form";
 import { TaskList } from "@/features/tasks/components/task-list/task-list";
 import { useCreateTask } from "@/features/tasks/hooks/use-create-task";
 import { useDeleteTask } from "@/features/tasks/hooks/use-delete-task";
@@ -26,17 +26,18 @@ import {
   applyTaskFormValues,
   toCreateTaskBody,
   toTaskFormValues,
+  type TaskFormValues,
 } from "@/features/tasks/models/task-form";
 import styles from "@/features/tasks/screens/tasks-screen/tasks-screen.module.css";
 import { PlusIcon } from "@phosphor-icons/react";
 import { ConfirmationModal } from "@/shared";
 import { tasksKeys } from "../../keys";
 
-type TaskDialog = { mode: "create" } | { mode: "edit"; task: Task } | null;
+type TaskEditor = { mode: "create" } | { mode: "edit"; taskId: number } | null;
 
 export function TasksScreen() {
   const t = useTranslations(tasksKeys.namespace);
-  const [dialog, setDialog] = useState<TaskDialog>(null);
+  const [editor, setEditor] = useState<TaskEditor>(null);
   const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
   const tasksQuery = useTasks();
   const createTask = useCreateTask();
@@ -86,7 +87,14 @@ export function TasksScreen() {
   }
 
   function handleEdit(task: Task) {
-    setDialog({ mode: "edit", task });
+    if (task.status !== TaskStatus.Pending) return;
+    createTask.reset();
+    setEditor({ mode: "edit", taskId: task.id });
+  }
+
+  function handleCreate() {
+    updateTask.reset();
+    setEditor({ mode: "create" });
   }
 
   function confirmDelete() {
@@ -96,16 +104,101 @@ export function TasksScreen() {
     });
   }
 
-  function handleCloseDialog() {
+  function closeEditor() {
     createTask.reset();
     updateTask.reset();
-    setDialog(null);
+    setEditor(null);
   }
 
-  const isCreate = dialog?.mode === "create";
-  const isEdit = dialog?.mode === "edit";
-  const savePending = isCreate ? createTask.isPending : updateTask.isPending;
-  const saveError = isCreate ? createTask.isError : updateTask.isError;
+  async function handleCreateSubmit(values: TaskFormValues) {
+    await createTask.mutateAsync({
+      ...toCreateTaskBody(values),
+      order: orderAtEnd(tasksByStatus(tasks, TaskStatus.Pending)),
+    });
+    closeEditor();
+  }
+
+  function handleUpdateSubmit(task: Task) {
+    return async (values: TaskFormValues) => {
+      await updateTask.mutateAsync(applyTaskFormValues(task, values));
+      closeEditor();
+    };
+  }
+
+  function renderTaskEditor(task: Task | null) {
+    const formKey = !task ? "create" : String(task.id);
+    const initialValues = !task ? undefined : toTaskFormValues(task);
+    const isPending = !task ? createTask.isPending : updateTask.isPending;
+    const isError = !task ? createTask.isError : updateTask.isError;
+    const onSubmit = !task ? handleCreateSubmit : handleUpdateSubmit(task);
+    return (
+      <TaskCardForm
+        formKey={formKey}
+        initialValues={initialValues}
+        saveLabel={t("save")}
+        cancelLabel={t("cancel")}
+        saving={isPending}
+        error={isError ? t("saveError") : undefined}
+        onSubmit={onSubmit}
+        onCancel={closeEditor}
+      />
+    );
+  }
+
+  function renderDragAndDropTasks() {
+    return (
+      <DragDropContext onDragEnd={handleDragEnd}>
+        <div className={styles.lists}>
+          <div className={styles.listContainer}>
+            <TaskList
+              title={t("pendingTitle")}
+              status={TaskStatus.Pending}
+              tasks={tasksByStatus(tasks, TaskStatus.Pending)}
+              emptyLabel={t("emptyPending")}
+              onToggleStatus={handleToggleStatus}
+              onDelete={handleDelete}
+              onEdit={handleEdit}
+              isTaskOverdue={isTaskOverdue}
+              loading={tasksQuery.isPending}
+              editingTaskId={
+                editor?.mode === "edit" ? editor.taskId : undefined
+              }
+              renderTaskEditor={renderTaskEditor}
+            />
+
+            {editor?.mode === "create" ? (
+              renderTaskEditor(null)
+            ) : (
+              <Button
+                leftSection={<PlusIcon />}
+                onClick={handleCreate}
+                disabled={tasksQuery.isPending}
+              >
+                {t("addTask")}
+              </Button>
+            )}
+          </div>
+          <div className={styles.listContainer}>
+            <TaskList
+              title={t("completedTitle")}
+              status={TaskStatus.Completed}
+              tasks={tasksByStatus(tasks, TaskStatus.Completed)}
+              emptyLabel={t("emptyCompleted")}
+              onToggleStatus={handleToggleStatus}
+              onDelete={handleDelete}
+              onEdit={handleEdit}
+              isTaskOverdue={isTaskOverdue}
+              loading={tasksQuery.isPending}
+            />
+          </div>
+          {updateTask.isError ? <Text c="error">{t("saveError")}</Text> : null}
+          {deleteTask.isError ? (
+            <Text c="error">{t("deleteError")}</Text>
+          ) : null}
+        </div>
+      </DragDropContext>
+    );
+  }
 
   return (
     <section className={styles.root}>
@@ -113,43 +206,6 @@ export function TasksScreen() {
         <Title order={1}>{t("title")}</Title>
         <Text size="sm">{t("description")}</Text>
       </header>
-
-      <Modal
-        opened={dialog !== null}
-        onClose={handleCloseDialog}
-        title={isEdit ? t("editTitle") : t("createTitle")}
-      >
-        {dialog ? (
-          <TaskForm
-            key={isEdit ? dialog.task.id : "create"}
-            id={TASK_FORM_ID}
-            initialValues={isEdit ? toTaskFormValues(dialog.task) : undefined}
-            onSubmit={async (values) => {
-              if (dialog.mode === "create") {
-                await createTask.mutateAsync({
-                  ...toCreateTaskBody(values),
-                  order: orderAtEnd(tasksByStatus(tasks, TaskStatus.Pending)),
-                });
-              } else {
-                await updateTask.mutateAsync(
-                  applyTaskFormValues(dialog.task, values),
-                );
-              }
-              handleCloseDialog();
-            }}
-          />
-        ) : null}
-        {saveError ? (
-          <Text c="error" size="sm" mt="sm">
-            {t("saveError")}
-          </Text>
-        ) : null}
-        <Group justify="flex-end" mt="md">
-          <Button type="submit" form={TASK_FORM_ID} loading={savePending}>
-            {isEdit ? t("save") : t("submit")}
-          </Button>
-        </Group>
-      </Modal>
 
       <ConfirmationModal
         opened={taskToDelete !== null}
@@ -165,50 +221,7 @@ export function TasksScreen() {
       {tasksQuery.isError ? (
         <Text c="error">{t("loadError")}</Text>
       ) : (
-        <DragDropContext onDragEnd={handleDragEnd}>
-          <div className={styles.lists}>
-            <div className={styles.listContainer}>
-              <TaskList
-                title={t("pendingTitle")}
-                status={TaskStatus.Pending}
-                tasks={tasksByStatus(tasks, TaskStatus.Pending)}
-                emptyLabel={t("emptyPending")}
-                onToggleStatus={handleToggleStatus}
-                onDelete={handleDelete}
-                onEdit={handleEdit}
-                isTaskOverdue={isTaskOverdue}
-                loading={tasksQuery.isPending}
-              />
-
-              <Button
-                leftSection={<PlusIcon />}
-                onClick={() => setDialog({ mode: "create" })}
-                disabled={tasksQuery.isPending}
-              >
-                {t("addTask")}
-              </Button>
-            </div>
-            <div className={styles.listContainer}>
-              <TaskList
-                title={t("completedTitle")}
-                status={TaskStatus.Completed}
-                tasks={tasksByStatus(tasks, TaskStatus.Completed)}
-                emptyLabel={t("emptyCompleted")}
-                onToggleStatus={handleToggleStatus}
-                onDelete={handleDelete}
-                onEdit={handleEdit}
-                isTaskOverdue={isTaskOverdue}
-                loading={tasksQuery.isPending}
-              />
-            </div>
-            {updateTask.isError ? (
-              <Text c="error">{t("saveError")}</Text>
-            ) : null}
-            {deleteTask.isError ? (
-              <Text c="error">{t("deleteError")}</Text>
-            ) : null}
-          </div>
-        </DragDropContext>
+        renderDragAndDropTasks()
       )}
     </section>
   );

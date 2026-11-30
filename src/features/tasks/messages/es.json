@@ -13,6 +13,7 @@
   "descriptionLabel": "Descripción",
   "deadlineLabel": "Fecha límite",
   "submit": "Agregar",
+  "cancel": "Cancelar",
   "markCompleted": "Completar",
   "markPending": "Volver a pendiente",
   "delete": "Eliminar",

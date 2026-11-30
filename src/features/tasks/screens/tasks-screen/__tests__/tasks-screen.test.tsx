@@ -45,6 +45,7 @@ vi.mock("next-intl", () => ({
       descriptionLabel: "Descripción",
       deadlineLabel: "Fecha límite",
       submit: "Agregar",
+      cancel: "Cancelar",
       pendingTitle: "Pendientes",
       completedTitle: "Completadas",
       emptyPending: "No hay tareas pendientes.",
@@ -192,6 +193,7 @@ describe("TasksScreen", () => {
     expect(screen.getByText("Completadas")).toBeDefined();
     expect(screen.getByText("Write tests")).toBeDefined();
     expect(screen.getByText("Ship")).toBeDefined();
+    expect(screen.getByText("Ship").closest("button")).toBeNull();
     expect(screen.getByRole("button", { name: "Agregar tarea" })).toBeDefined();
   });
 
@@ -228,25 +230,53 @@ describe("TasksScreen", () => {
     expect(remove.mutate).toHaveBeenCalledWith(completed.id);
   });
 
-  it("when add task is clicked, should open the create dialog", () => {
+  it("when add task is clicked, should replace the button with the create form", () => {
     stubHooks({ query: { data: [] } });
     renderScreen();
 
     fireEvent.click(screen.getByRole("button", { name: "Agregar tarea" }));
 
-    expect(screen.getByRole("dialog")).toBeDefined();
-    expect(screen.getByText("Nueva tarea")).toBeDefined();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Agregar tarea" })).toBeNull();
+    expect(screen.getByLabelText("Título")).toBeDefined();
   });
 
-  it("when a pending task is edited, should open the edit dialog with the task title", () => {
+  it("when the create form is cancelled, should show the add button again", () => {
+    stubHooks({ query: { data: [] } });
+    renderScreen();
+
+    fireEvent.click(screen.getByRole("button", { name: "Agregar tarea" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(screen.getByRole("button", { name: "Agregar tarea" })).toBeDefined();
+    expect(screen.queryByLabelText("Título")).toBeNull();
+  });
+
+  it("when a pending task is edited, should show the edit form in the card", () => {
     stubHooks({ query: { data: [pending] } });
     renderScreen();
 
     fireEvent.click(screen.getByRole("button", { name: "Editar" }));
 
-    expect(screen.getByText("Editar tarea")).toBeDefined();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByLabelText<HTMLInputElement>("Título").value).toBe(
       "Write tests",
     );
+    expect(
+      screen
+        .getByLabelText("Título")
+        .closest("[data-rbd-drag-handle-draggable-id]"),
+    ).toBeNull();
+  });
+
+  it("when the edit form is cancelled, should show the task again", () => {
+    stubHooks({ query: { data: [pending] } });
+    renderScreen();
+
+    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(screen.getByText("Write tests")).toBeDefined();
+    expect(screen.queryByLabelText("Título")).toBeNull();
   });
 });

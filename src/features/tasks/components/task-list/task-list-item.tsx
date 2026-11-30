@@ -8,10 +8,10 @@ import {
 import { Text } from "@mantine/core";
 import { useLocale } from "next-intl";
 import { formatDeadline } from "@/features/tasks/models/operations/task-deadline";
-import { type Task } from "@/features/tasks/models/task";
+import { TaskStatus, type Task } from "@/features/tasks/models/task";
 import styles from "./task-list.module.css";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { TaskListItemActions } from "./task-list-item-actions";
 
 const DROP_ANIMATION = {
@@ -52,6 +52,8 @@ export function TaskListItem({
   onDelete,
   onEdit,
   isTaskOverdue,
+  isEditing = false,
+  editor,
 }: {
   task: Task;
   index: number;
@@ -59,10 +61,13 @@ export function TaskListItem({
   onDelete: (task: Task) => void;
   onEdit: (task: Task) => void;
   isTaskOverdue: (task: Task) => boolean;
+  isEditing?: boolean;
+  editor?: ReactNode;
 }) {
   const locale = useLocale();
   const [isViewing, setIsViewing] = useState(false);
-  const isDragDisabled = isViewing;
+  const isDragDisabled = isViewing || isEditing;
+  const canEdit = task.status === TaskStatus.Pending;
 
   return (
     <Draggable
@@ -77,34 +82,42 @@ export function TaskListItem({
           className={styles.taskListItemOuter}
           style={dropItemStyle(provided.draggableProps.style, snapshot)}
         >
-          <div
-            className={styles.taskListItem}
-            data-dragging={snapshot.isDragging || undefined}
-            data-drag-disabled={isDragDisabled || undefined}
-            {...provided.dragHandleProps}
-          >
-            <div className={styles.taskListItemGrid}>
-              <div className={styles.body}>
-                <Text className={styles.title}>{task.title}</Text>
-                {task.description && isViewing ? (
-                  <Text className={styles.subtitle}>{task.description}</Text>
-                ) : null}
-                {task.deadline && isViewing ? (
-                  <Text className={styles.subtitle} c="dimmed">
-                    {formatDeadline(task.deadline, locale)}
-                  </Text>
-                ) : null}
+          {isEditing && editor ? (
+            editor
+          ) : (
+            <div
+              className={styles.taskListItem}
+              data-dragging={snapshot.isDragging || undefined}
+              data-drag-disabled={isDragDisabled || undefined}
+              {...provided.dragHandleProps}
+            >
+              <div className={styles.taskListItemGrid}>
+                <div className={styles.body}>
+                  {canEdit ? (
+                    <Text className={styles.title}>{task.title}</Text>
+                  ) : (
+                    <Text className={styles.title}>{task.title}</Text>
+                  )}
+                  {task.description && isViewing ? (
+                    <Text className={styles.subtitle}>{task.description}</Text>
+                  ) : null}
+                  {task.deadline && isViewing ? (
+                    <Text className={styles.subtitle} c="dimmed">
+                      {formatDeadline(task.deadline, locale)}
+                    </Text>
+                  ) : null}
+                </div>
+                <TaskListItemActions
+                  task={task}
+                  isViewing={isViewing}
+                  onEdit={onEdit}
+                  onDelete={onDelete}
+                  onToggleView={() => setIsViewing(!isViewing)}
+                  isTaskOverdue={isTaskOverdue}
+                />
               </div>
-              <TaskListItemActions
-                task={task}
-                isViewing={isViewing}
-                onEdit={onEdit}
-                onDelete={onDelete}
-                onToggleView={() => setIsViewing(!isViewing)}
-                isTaskOverdue={isTaskOverdue}
-              />
             </div>
-          </div>
+          )}
         </li>
       )}
     </Draggable>
